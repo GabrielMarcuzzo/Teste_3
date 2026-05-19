@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle Financeiro MEI - Gestão & TI</title>
+    
+    <!-- =======================================================================
+         SEÇÃO DE ESTILO (CSS) - Identidade Visual e Layout Responsivo
+         ======================================================================= -->
+    <style>
+        /* CONFIGURAÇÕES GERAIS: Define cores modernas, fontes e centraliza o app no computador */
+        :root {
+            --cor-fundo-tela: #f4f6f9;
+            --cor-card-fundo: #ffffff;
+            --cor-texto-principal: #333333;
+            --cor-texto-secundario: #666666;
+            --cor-primaria: #4a90e2; /* Azul Corporativo */
+            --cor-sucesso: #2ecc71;  /* Verde para Receitas/Saldo Positivo */
+            --cor-erro: #e74c3c;     /* Vermelho para Despesas/Saldo Negativo */
+            --cor-borda: #dddddd;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--cor-fundo-tela);
+            color: var(--cor-texto-principal);
+            display: flex;
+            justify-content: center; /* Centraliza o app horizontalmente em monitores grandes */
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 20px 10px;
+        }
+
+        /* CONTEINER MOBILE-FIRST: Força o layout a se comportar como celular, mesmo no PC do laboratório */
+        .container-aplicativo {
+            width: 100%;
+            max-width: 430px; /* Largura padrão de um smartphone moderno */
+            background-color: var(--cor-card-fundo);
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            padding: 20px;
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            text-align: center;
+            margin-bottom: 20px;
+            color: var(--cor-primaria);
+        }
+
+        /* PAINEL DE RESUMOS (DASHBOARD): Organiza os 3 cards de forma compacta */
+        .dashboard {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .card-financeiro {
+            background-color: var(--cor-fundo-tela);
+            padding: 12px 16px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 5px solid var(--cor-borda);
+        }
+
+        /* Cores dinâmicas dos indicadores gerenciais */
+        .card-financeiro.receitas { border-left-color: var(--cor-sucesso); }
+        .card-financeiro.despesas { border-left-color: var(--cor-erro); }
+        
+        /* Classes que o JavaScript usará para mudar a cor do texto do Saldo Atual */
+        .saldo-positivo { color: var(--cor-sucesso); font-weight: bold; }
+        .saldo-negativo { color: var(--cor-erro); font-weight: bold; }
+
+        .card-titulo {
+            font-size: 0.9rem;
+            color: var(--cor-texto-secundario);
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .card-valor {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        /* FORMULÁRIO DE ENTRADA: Interface para inserção de dados pelo usuário */
+        .formulario-lancamento {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background-color: #fafbfc;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e1e4e8;
+            margin-bottom: 25px;
+        }
+
+        .formulario-titulo {
+            font-size: 1rem;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .grupo-campo {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .grupo-campo label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--cor-texto-secundario);
+        }
+
+        .grupo-campo input, .grupo-campo select {
+            padding: 10px;
+            border: 1px solid var(--cor-borda);
+            border-radius: 6px;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        .grupo-campo input:focus, .grupo-campo select:focus {
+            border-color: var(--cor-primaria);
+        }
+
+        /* BOTÕES DA INTERFACE */
+        .botao-sucesso {
+            background-color: var(--cor-sucesso);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .botao-sucesso:hover {
+            background-color: #27ae60;
+        }
+
+        .botao-exportar {
+            background-color: #34495e;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 25px;
+        }
+
+        /* HISTÓRICO DE LANÇAMENTOS: Tabela formatada para visualização rápida em telas pequenas */
+        .historico-container {
+            overflow-x: auto; /* Permite rolar para o lado se a tabela apertar muito */
+        }
+
+        .tabela-lancamentos {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            text-align: left;
+        }
+
+        .tabela-lancamentos th {
+            background-color: var(--cor-fundo-tela);
+            color: var(--cor-texto-secundario);
+            padding: 8px;
+            font-weight: 600;
+            border-bottom: 2px solid var(--cor-borda);
+        }
+
+        .tabela-lancamentos td {
+            padding: 10px 8px;
+            border-bottom: 1px solid var(--cor-borda);
+            vertical-align: middle;
+        }
+
+        /* Destaque visual para o tipo de movimentação na tabela */
+        .texto-receita { color: var(--cor-sucesso); font-weight: 600; }
+        .texto-despesa { color: var(--cor-erro); font-weight: 600; }
+
+        .botao-excluir {
+            background: none;
+            border: none;
+            color: var(--cor-erro);
+            font-weight: bold;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .botao-excluir:hover {
+            background-color: #fce4e4;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Estrutura Visual Principal do MVP -->
+    <div class="container-aplicativo">
+        <h1>Fluxo de Caixa MEI</h1>
+
+        <!-- 1. Painel de Resumos (Dashboard Gerencial) -->
+        <section class="dashboard">
+            <div class="card-financeiro receitas">
+                <span class="card-titulo">Receitas (+)</span>
+                <span class="card-valor" id="painelReceitas">R$ 0,00</span>
+            </div>
+            <div class="card-financeiro despesas">
+                <span class="card-titulo">Despesas (-)</span>
+                <span class="card-valor" id="painelDespesas">R$ 0,00</span>
+            </div>
+            <div class="card-financeiro">
+                <span class="card-titulo">Saldo Líquido</span>
+                <span class="card-valor" id="painelSaldo">R$ 0,00</span>
+            </div>
+        </section>
+
+        <!-- Botão de Ação Estratégica: Exportação de dados -->
+        <button class="botao-exportar" id="botaoExportar">📥 Exportar para o Excel (.CSV)</button>
+
+        <!-- 2. Formulário Operacional de Entrada -->
+        <section class="formulario-lancamento">
+            <div class="formulario-titulo">Novo Lançamento</div>
+            
+            <div class="grupo-campo">
+                <label for="campoDescricao">Descrição do Lançamento</label>
+                <input type="text" id="campoDescricao" placeholder="Ex: Venda de bolo, Compra de embalagem">
+            </div>
+
+            <div class="grupo-campo">
+                <label for="campoValor">Valor (Use '-' para Despesas)</label>
+                <input type="number" id="campoValor" step="0.01" placeholder="Ex: 150.00 ou -45.20">
+            </div>
+
+            <div class="grupo-campo">
+                <label for="campoCategoria">Categoria Gerencial</label>
+                <select id="campoCategoria">
+                    <option value="Serviços Prestados">Serviços Prestados</option>
+                    <option value="Venda de Mercadorias">Venda de Mercadorias</option>
+                    <option value="Fornecedores">Fornecedores</option>
+                    <option value="Impostos/DAS">Impostos/DAS</option>
+                    <option value="Outros">Outros</option>
+                </select>
+            </div>
+
+            <div class="grupo-campo">
+                <label for="campoData">Data do Lançamento</label>
+                <input type="date" id="campoData">
+            </div>
+
+            <button class="botao-sucesso" id="botaoSalvar">Registrar Movimentação</button>
+        </section>
+
+        <!-- 3. Histórico Contábil dos Lançamentos -->
+        <section class="historico-container">
+            <table class="tabela-lancamentos">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Descrição / Categoria</th>
+                        <th>Valor</th>
+                        <th>Ação</th>
+                    </tr>
+                </thead>
+                <tbody id="corpoTabela">
+                    <!-- Linhas injetadas dinamicamente via JavaScript -->
+                </tbody>
+            </table>
+        </section>
+    </div>
+
+    <!-- =======================================================================
+         SEÇÃO DE LÓGICA (JAVASCRIPT) - Regras de Negócio e Persistência
+         ======================================================================= -->
+    <script>
+        // BANCO DE DADOS LOCAL: Cria a lista na memória do navegador carregando o que já foi salvo ou iniciando vazia.
+        let listaDeLancamentos = JSON.parse(localStorage.getItem("dadosFinanceirosMEI")) || [];
+
+        // CAPTURA DE COMPONENTES DA INTERFACE: Mapeia as tags HTML para que o código possa interagir com elas.
+        const elementoPainelReceitas = document.getElementById("painelReceitas");
+        const elementoPainelDespesas = document.getElementById("painelDespesas");
+        const elementoPainelSaldo = document.getElementById("painelSaldo");
+        
+        const entradaDescricao = document.getElementById("campoDescricao");
+        const entradaValor = document.getElementById("campoValor");
+        const entradaCategoria = document.getElementById("campoCategoria");
+        const entradaData = document.getElementById("campoData");
+        
+        const botaoSalvar = document.getElementById("botaoSalvar");
+        const botaoExportar = document.getElementById("botaoExportar");
+        const corpoTabelaHTML = document.getElementById("corpoTabela");
+
+        /**
+         * FUNÇÃO GERENCIAL: Formata números brutos para o padrão monetário brasileiro (R$ 1.234,56).
+         */
+        function formatarMoeda(valor) {
+            return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        /**
+         * FUNÇÃO DE TI / INTERFACE: Converte datas no formato do sistema (AAAA-MM-DD) para o formato padrão nacional (DD/MM/AAAA).
+         */
+        function formatarDataBR(dataSistema) {
+            if (!dataSistema) return "";
+            const partes = dataSistema.split("-");
+            return `${partes[2]}/${partes[1]}/${partes[0]}`;
+        }
+
+        /**
+         * FUNÇÃO AUTOMÁTICA: Define a data padrão do formulário como sendo o dia de "hoje" assim que o app abre.
+         */
+        function configurarDataAtual() {
+            const hoje = new Date();
+            const ano = hoje.getFullYear();
+            const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+            const dia = String(hoje.getDate()).padStart(2, '0');
+            entradaData.value = `${ano}-${mes}-${dia}`;
+        }
+
+        /**
+         * REGRA DE NEGÓCIO PRINCIPAL: Processa toda a base de dados, recalcula o Dashboard e atualiza a tabela visual.
+         */
+        function atualizarInterfaceEFinancas() {
+            let acumuladorReceitas = 0;
+            let acumuladorDespesas = 0;
+
+            // Limpa o histórico visual para reconstruí-lo sem duplicar dados
+            corpoTabelaHTML.innerHTML = "";
+
+            // Varre a lista registro por registro aplicando a lógica de negócios
+            listaDeLancamentos.forEach((lancamento, indice) => {
+                const valorNumerico = parseFloat(lancamento.valor);
+
+                // Separação lógica: Se o valor for positivo soma na Receita, se for negativo soma na Despesa
+                if (valorNumerico > 0) {
+                    acumuladorReceitas += valorNumerico;
+                } else {
+                    acumuladorDespesas += Math.abs(valorNumerico); // Transforma o número negativo em positivo para a soma do card
+                }
+
+                // Criação da linha da tabela de forma manual e didática
+                const classeCorValor = valorNumerico > 0 ? "texto-receita" : "texto-despesa";
+                const sinalFormatado = valorNumerico > 0 ? "+" : "-";
+                
+                const linhaHTML = `
+                    <tr>
+                        <td>${formatarDataBR(lancamento.data)}</td>
+                        <td>
+                            <strong>${lancamento.descricao}</strong><br>
+                            <small style="color: var(--cor-texto-secundario)">${lancamento.categoria}</small>
+                        </td>
+                        <td class="${classeCorValor}">${sinalFormatado} ${formatarMoeda(Math.abs(valorNumerico))}</td>
+                        <td>
+                            <button class="botao-excluir" onclick="removerLancamento(${indice})">[X]</button>
+                        </td>
+                    </tr>
+                `;
+                corpoTabelaHTML.innerHTML += linhaHTML;
+            });
+
+            // Calcula o Saldo Líquido Final (Receitas menos Despesas)
+            const saldoLiquido = acumuladorReceitas - acumuladorDespesas;
+
+            // Altera dinamicamente as cores do texto do saldo com base no resultado contábil
+            if (saldoLiquido >= 0) {
+                elementoPainelSaldo.className = "card-valor saldo-positivo";
+            } else {
+                elementoPainelSaldo.className = "card-valor saldo-negativo";
+            }
+
+            // Publica os resultados finais formatados nos cards do topo
+            elementoPainelReceitas.innerText = formatarMoeda(acumuladorReceitas);
+            elementoPainelDespesas.innerText = formatarMoeda(acumuladorDespesas);
+            elementoPainelSaldo.innerText = formatarMoeda(saldoLiquido);
+
+            // Sincroniza e salva o estado atual dos dados no navegador (Persistência)
+            localStorage.setItem("dadosFinanceirosMEI", JSON.stringify(listaDeLancamentos));
+        }
+
+        /**
+         * VALIDAÇÃO E ENTRADA DE DADOS: Captura o clique do usuário, valida se as regras foram cumpridas e salva a informação.
+         */
+        botaoSalvar.addEventListener("click", function() {
+            const textoDescricao = entradaDescricao.value.trim();
+            const valorInformado = parseFloat(entradaValor.value);
+            const categoriaSelecionada = entradaCategoria.value;
+            const dataSelecionada = entradaData.value;
+
+            // VALIDAÇÃO GERENCIAL: Impede entradas inválidas ou vazias no fluxo de caixa
+            if (textoDescricao === "" || isNaN(valorInformado) || valorInformado === 0 || dataSelecionada === "") {
+                alert("Por favor, preencha todos os campos corretamente. O valor não pode ser zero.");
+                return; // Interrompe a execução para proteger o banco de dados
+            }
+
+            // Estrutura do objeto contábil (representa uma linha do livro caixa)
+            const novoLancamento = {
+                descricao: textoDescricao,
+                valor: valorInformado,
+                categoria: categoriaSelecionada,
+                data: dataSelecionada
+            };
+
+            // Adiciona o novo registro ao topo da lista (Ordem Cronológica Inversa)
+            listaDeLancamentos.unshift(novoLancamento);
+
+            // Executa a atualização total da tela
+            atualizarInterfaceEFinancas();
+
+            // Limpa os campos operacionais para o próximo lançamento (mantendo categoria e data)
+            entradaDescricao.value = "";
+            entradaValor.value = "";
+        });
+
+        /**
+         * FUNÇÃO DE EXCLUSÃO: Remove um item específico da lista com base na linha clicada.
+         */
+        window.removerLancamento = function(indiceAlvo) {
+            if (confirm("Deseja realmente excluir este lançamento do seu fluxo de caixa?")) {
+                // Remove o item selecionado do Array de dados
+                listaDeLancamentos.splice(indiceAlvo, 1);
+                // Atualiza os cálculos e a interface visual
+                atualizarInterfaceEFinancas();
+            }
+        };
+
+        /**
+         * INTEGRAÇÃO DE TI E GESTÃO: Exporta a base de dados atual no formato CSV compatível diretamente com o Excel brasileiro.
+         */
+        botaoExportar.addEventListener("click", function() {
+            if (listaDeLancamentos.length === 0) {
+                alert("Não existem dados para exportar no momento.");
+                return;
+            }
+
+            // Cabeçalho do arquivo CSV (Layout de colunas do relatório)
+            let conteudoCSV = "Data;Descricao;Categoria;Valor\n";
+
+            // Processa cada linha convertendo para texto separado por ponto e vírgula (;)
+            listaDeLancamentos.forEach(item => {
+                const dataFormatada = formatarDataBR(item.data);
+                // Converte ponto decimal em vírgula para que o Excel BR entenda o número corretamente
+                const valorFormatadoExcel = item.valor.toString().replace(".", ",");
+                
+                conteudoCSV += `${dataFormatada};${item.descricao};${item.categoria};${valorFormatadoExcel}\n`;
+            });
+
+            // Mecanismo técnico do navegador para disparar o download automático do arquivo de texto
+            const blobDados = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), conteudoCSV], { type: "text/csv;charset=utf-8;" });
+            const linkDownload = document.createElement("a");
+            const urlDoArquivo = URL.createObjectURL(blobDados);
+            
+            linkDownload.setAttribute("href", urlDoArquivo);
+            linkDownload.setAttribute("download", "Fluxo_de_Caixa_MEI.csv");
+            linkDownload.style.visibility = 'hidden';
+            
+            document.body.appendChild(linkDownload);
+            linkDownload.click();
+            document.body.removeChild(linkDownload);
+        });
+
+        // INICIALIZAÇÃO DO APLICATIVO: Comandos executados assim que a página termina de carregar.
+        configurarDataAtual();
+        atualizarInterfaceEFinancas();
+    </script>
+</body>
+</html>
